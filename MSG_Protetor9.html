@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gerador de Mensagens - Operação Protetor</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Google Fonts (Inter) -->
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+
+<style>
+    :root {
+      --bg: #e9ece8;
+      --surface: #ffffff;
+      --ink: #14211f;
+      --muted: #5b6b67;
+      --line: #d3dad6;
+      --field: #f5f7f5;
+      --pine: #0b4a42;
+      --pine-2: #0f5c52;
+      --road: #f2b705;
+      --road-ink: #2a2000;
+      --zap: #1fa855;
+      --zap-ink: #ffffff;
+      --chat: #e7dfd3;
+      --bubble: #d9fdd3;
+      --bubble-ink: #111b21;
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1513;
+        --surface: #16211f;
+        --ink: #e8efec;
+        --muted: #93a5a0;
+        --line: #2b3a37;
+        --field: #1d2b28;
+        --chat: #101a18;
+        --bubble: #0a4d40;
+        --bubble-ink: #e8f5f1;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { background: var(--bg); }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.4;
+      padding-bottom: 96px;
+    }
+
+    /* ---------- Cabeçalho ---------- */
+    .topbar { background: var(--pine); color: #fff; border-bottom: 4px solid var(--road); }
+    .topbar-inner {
+      max-width: 1040px; margin: 0 auto; padding: 16px 16px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand h1 {
+      margin: 0; font-family: 'Barlow Condensed', 'Inter', sans-serif;
+      font-size: 26px; font-weight: 700; letter-spacing: .3px; line-height: 1.05;
+    }
+    .brand p { margin: 2px 0 0; font-size: 13px; color: #b9d3cd; }
+    .btn-calc {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.28);
+      padding: 10px 14px; border-radius: 999px; font: 600 13px 'Inter', sans-serif; cursor: pointer;
+      transition: background .15s;
+    }
+    .btn-calc:hover { background: rgba(255,255,255,.2); }
+    .btn-calc:focus-visible, .tab:focus-visible, .btn:focus-visible, .stepper button:focus-visible {
+      outline: 3px solid var(--road); outline-offset: 2px;
+    }
+
+    /* ---------- Layout ---------- */
+    .layout { max-width: 1040px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+    @media (min-width: 900px) {
+      .layout { grid-template-columns: 420px 1fr; align-items: start; padding-top: 24px; }
+      .col-preview { position: sticky; top: 16px; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--line);
+      border-radius: var(--radius); padding: 16px;
+    }
+    .card + .card { margin-top: 16px; }
+    .card h2 {
+      margin: 0 0 14px; font-family: 'Barlow Condensed', 'Inter', sans-serif;
+      font-size: 20px; font-weight: 600; letter-spacing: .2px; color: var(--pine);
+    }
+    @media (prefers-color-scheme: dark) { .card h2 { color: #7fd1c2; } }
+
+    /* ---------- Campos ---------- */
+    .app label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+    .field { margin-bottom: 14px; min-width: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-2 .field { margin-bottom: 14px; }
+    .card > .field:last-child, .card > .grid-2:last-child .field { margin-bottom: 0; }
+    @media (max-width: 360px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .app select, .app input[type="text"], .app input[type="date"] {
+      width: 100%; min-height: 48px; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 10px;
+      background: var(--field); color: var(--ink);
+      font: 500 16px 'Inter', sans-serif; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .app select {
+      appearance: none; -webkit-appearance: none; padding-right: 36px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2393a5a0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+    }
+    .app input:focus, .app select:focus {
+      border-color: var(--pine-2); box-shadow: 0 0 0 3px rgba(15, 92, 82, .22); background-color: var(--surface);
+    }
+
+    .stepper {
+      display: grid; grid-template-columns: 48px 1fr 48px; align-items: center;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--field); overflow: hidden;
+    }
+    .stepper button {
+      height: 48px; border: 0; background: transparent; color: var(--pine);
+      font-size: 22px; font-weight: 600; cursor: pointer; transition: background .15s;
+    }
+    @media (prefers-color-scheme: dark) { .stepper button { color: #7fd1c2; } }
+    .stepper button:active { background: var(--line); }
+    .app .stepper input {
+      border: 0; border-radius: 0; background: transparent; text-align: center;
+      font-weight: 700; font-size: 18px; padding: 0; min-height: 48px; box-shadow: none;
+    }
+
+    /* ---------- Abas de mensagem ---------- */
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tab {
+      border: 1px solid var(--line); background: var(--field); color: var(--muted);
+      border-radius: 10px; padding: 9px 6px; cursor: pointer; text-align: center;
+      font: 600 13px 'Inter', sans-serif; line-height: 1.2; transition: all .15s;
+    }
+    .tab b { display: block; font-family: 'Barlow Condensed', sans-serif; font-size: 20px; line-height: 1; margin-bottom: 2px; }
+    .tab[aria-selected="true"] { background: var(--pine); border-color: var(--pine); color: #fff; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .chat-preview {
+      background-color: var(--chat);
+      background-image: radial-gradient(rgba(120,130,125,.25) 1px, transparent 0);
+      background-size: 14px 14px;
+      border-radius: 12px; padding: 12px;
+      max-height: 56vh; overflow-y: auto;
+    }
+    .message-bubble {
+      background: var(--bubble); color: var(--bubble-ink);
+      padding: 12px 14px; border-radius: 4px 12px 12px 12px;
+      box-shadow: 0 1px 1px rgba(0,0,0,.18);
+      font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .btn {
+      min-height: 48px; border: 0; border-radius: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font: 700 14px 'Inter', sans-serif; transition: transform .1s, filter .15s;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn-copy { background: var(--pine); color: #fff; }
+    .btn-zap { background: var(--zap); color: var(--zap-ink); }
+    .btn:hover { filter: brightness(1.08); }
+
+    /* ---------- Barra fixa ---------- */
+    .dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: var(--surface); border-top: 1px solid var(--line);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .dock-inner { max-width: 1040px; margin: 0 auto; }
+    .btn-all { width: 100%; min-height: 52px; background: var(--road); color: var(--road-ink); font-size: 15px; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      visibility: hidden; opacity: 0; position: fixed; z-index: 1000;
+      left: 50%; bottom: 92px; transform: translateX(-50%);
+      background: #222; color: #fff; padding: 11px 18px; border-radius: 999px;
+      font-size: 14px; white-space: nowrap; transition: opacity .25s, visibility .25s;
+    }
+    .toast.show { visibility: visible; opacity: 1; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <h1>Operação Protetor</h1>
+      <p>Gerador de mensagens para WhatsApp</p>
+    </div>
+    <button type="button" class="btn-calc" onclick="abrirModalDistancia()">
+      <i class="fa-solid fa-route"></i> Distâncias
+    </button>
+  </div>
+</header>
+
+<main class="app layout">
+  <!-- Formulário -->
+  <div class="col-form">
+    <section class="card">
+      <h2>Destinatário</h2>
+      <div class="field">
+        <label for="tipoEquipe">Tipo de equipe</label>
+        <select id="tipoEquipe" onchange="atualizarPreviews()">
+          <option value="BOp" selected>Base Operacional (BOp)</option>
+          <option value="TOR">TOR (Tático Operacional Rodoviário)</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="saudacao">Saudação</label>
+          <select id="saudacao" onchange="atualizarPreviews()">
+            <option value="Bom dia">Bom dia</option>
+            <option value="Boa tarde">Boa tarde</option>
+            <option value="Boa noite">Boa noite</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="vocativo">Tratamento</label>
+          <select id="vocativo" onchange="atualizarPreviews()">
+            <option value="irmão">Irmão</option>
+            <option value="irmã">Irmã</option>
+            <option value="sem_vocativo">Sem vocativo</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Jornada</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="modalidade">Operação</label>
+          <select id="modalidade" onchange="atualizarPreviews()">
+            <option value="Divisas">Divisas</option>
+            <option value="Fronteiras" selected>Fronteiras</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cidade">Cidade de atuação</label>
+          <input type="text" id="cidade" placeholder="Ex: Aparecida do Taboado" value="Aparecida do Taboado" oninput="atualizarPreviews()">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="dtInicial">Início</label>
+          <input type="date" id="dtInicial" onchange="atualizarPreviews()">
+        </div>
+        <div class="field">
+          <label for="dtFinal">Fim</label>
+          <input type="date" id="dtFinal" onchange="atualizarPreviews()">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="efetivo">Efetivo</label>
+          <div class="stepper">
+            <button type="button" aria-label="Diminuir efetivo" onclick="alterarValor('efetivo', -1)">−</button>
+            <input type="text" id="efetivo" value="4" readonly>
+            <button type="button" aria-label="Aumentar efetivo" onclick="alterarValor('efetivo', 1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="viatura">Viaturas</label>
+          <div class="stepper">
+            <button type="button" aria-label="Diminuir viaturas" onclick="alterarValor('viatura', -1)">−</button>
+            <input type="text" id="viatura" value="1" readonly>
+            <button type="button" aria-label="Aumentar viaturas" onclick="alterarValor('viatura', 1)">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mensagens -->
+  <div class="col-preview">
+    <section class="card">
+      <h2>Mensagens</h2>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" data-n="1" aria-selected="true" onclick="selecionarAba(1)"><b>1</b>Orientações</button>
+        <button type="button" class="tab" role="tab" data-n="2" aria-selected="false" onclick="selecionarAba(2)"><b>2</b>Dados</button>
+        <button type="button" class="tab" role="tab" data-n="3" aria-selected="false" onclick="selecionarAba(3)"><b>3</b>Formulário</button>
+      </div>
+
+      <div class="panel active" data-n="1">
+        <div class="chat-preview"><div class="message-bubble" id="preview1"></div></div>
+        <div class="actions">
+          <button type="button" class="btn btn-copy" onclick="gerarECopiar(1)"><i class="fa-regular fa-copy"></i> Copiar</button>
+          <button type="button" class="btn btn-zap" onclick="enviarWhatsApp(1)"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+        </div>
+      </div>
+      <div class="panel" data-n="2">
+        <div class="chat-preview"><div class="message-bubble" id="preview2"></div></div>
+        <div class="actions">
+          <button type="button" class="btn btn-copy" onclick="gerarECopiar(2)"><i class="fa-regular fa-copy"></i> Copiar</button>
+          <button type="button" class="btn btn-zap" onclick="enviarWhatsApp(2)"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+        </div>
+      </div>
+      <div class="panel" data-n="3">
+        <div class="chat-preview"><div class="message-bubble" id="preview3"></div></div>
+        <div class="actions">
+          <button type="button" class="btn btn-copy" onclick="gerarECopiar(3)"><i class="fa-regular fa-copy"></i> Copiar</button>
+          <button type="button" class="btn btn-zap" onclick="enviarWhatsApp(3)"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="dock">
+  <div class="dock-inner">
+    <button type="button" class="btn btn-all" onclick="copiarTodas()"><i class="fa-regular fa-copy"></i> Copiar as 3 mensagens</button>
+  </div>
+</div>
+
+<!-- MODAL DA CALCULADORA DE DISTÂNCIAS -->
+<div id="modalDistancia" style="display:none;" class="fixed inset-0 bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-sm">
+  <div class="bg-slate-900 w-full max-w-lg rounded-3xl border border-slate-700/80 p-5 sm:p-7 shadow-2xl relative space-y-4 text-slate-100 max-h-[95vh] overflow-y-auto">
+    
+    <!-- Botão Fechar Modal -->
+    <button onclick="fecharModalDistancia()" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all shadow-md">
+      <i class="fa-solid fa-xmark text-lg"></i>
+    </button>
+
+    <!-- Header do Modal -->
+    <div class="text-center pr-8 sm:pr-0 mb-1">
+      <div class="inline-flex items-center justify-center w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-2xl mb-2 border border-emerald-500/20 shadow-inner">
+        <i class="fa-solid fa-route text-xl"></i>
+      </div>
+      <h2 class="text-xl font-extrabold text-white tracking-tight">Distância Cidades MS</h2>
+      <p class="text-xs text-slate-400 mt-0.5">Trajeto e tempo entre os 79 municípios</p>
+    </div>
+
+    <!-- Formulário de Seleção -->
+    <div class="space-y-4 relative">
+      
+      <!-- ORIGEM -->
+      <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-dot text-emerald-400 text-xs"></i> Cidade de Origem
+          </label>
+          <span id="modalLabelLetraOrigem" class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">Todas</span>
+        </div>
+        <!-- Barra A-Z Origem -->
+        <div id="modalBarAZOrigem" class="flex gap-1 overflow-x-auto pb-2 no-scrollbar scroll-smooth mb-2.5"></div>
+        <!-- Select Origem -->
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+          </div>
+          <select id="modalOrigem" class="w-full pl-11 pr-10 py-3.5 bg-slate-900 border border-slate-600 rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-white font-semibold text-base appearance-none cursor-pointer outline-none shadow-sm"></select>
+          <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+            <i class="fa-solid fa-chevron-down text-sm"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão Inverter Cidades -->
+      <div class="flex justify-center -my-2.5 relative z-10">
+        <button type="button" onclick="modalInverterCidades()" title="Inverter Cidades" class="bg-slate-700 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-600 hover:border-emerald-500 rounded-full w-10 h-10 flex items-center justify-center shadow-lg transition-all transform active:scale-90">
+          <i class="fa-solid fa-arrow-down-up-across-line text-sm"></i>
+        </button>
+      </div>
+
+      <!-- DESTINO -->
+      <div class="bg-slate-800/60 p-4 rounded-2xl border border-slate-700/60 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <label class="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-location-dot text-rose-400 text-xs"></i> Cidade de Destino
+          </label>
+          <span id="modalLabelLetraDestino" class="text-[11px] font-semibold text-rose-400 bg-rose-500/10 px-2.5 py-0.5 rounded-full border border-rose-500/20">Todas</span>
+        </div>
+        <!-- Barra A-Z Destino -->
+        <div id="modalBarAZDestino" class="flex gap-1 overflow-x-auto pb-2 no-scrollbar scroll-smooth mb-2.5"></div>
+        <!-- Select Destino -->
+        <div class="relative">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+          </div>
+          <select id="modalDestino" class="w-full pl-11 pr-10 py-3.5 bg-slate-900 border border-slate-600 rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-white font-semibold text-base appearance-none cursor-pointer outline-none shadow-sm"></select>
+          <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+            <i class="fa-solid fa-chevron-down text-sm"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão Calcular -->
+      <button type="button" id="modalBtnCalcular" onclick="modalCalcularRota()" class="w-full mt-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 active:from-emerald-600 text-slate-950 font-extrabold py-4 px-6 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 text-base">
+        <i class="fa-solid fa-calculator text-lg"></i> Calcular Distância
+      </button>
+    </div>
+
+    <!-- Resultado -->
+    <div id="modalCardResultado" class="hidden border-t border-slate-800 pt-4 space-y-3">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 text-center shadow-inner">
+          <span class="text-[11px] uppercase font-semibold text-slate-400 block mb-1"><i class="fa-solid fa-road text-emerald-400 mr-1"></i> Distância</span>
+          <span id="modalResDistancia" class="text-2xl font-black text-white">--</span>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 text-center shadow-inner">
+          <span class="text-[11px] uppercase font-semibold text-slate-400 block mb-1"><i class="fa-regular fa-clock text-emerald-400 mr-1"></i> Tempo</span>
+          <span id="modalResTempo" class="text-2xl font-black text-white">--</span>
+        </div>
+      </div>
+      <button type="button" id="modalBtnCopiar" onclick="modalCopiarResultado()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 py-3 px-4 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 shadow">
+        <i class="fa-regular fa-copy"></i> Copiar Resultado
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div id="toast" class="toast">Mensagem copiada com sucesso!</div>
+
+<script>
+  // Lista Oficial dos 79 Municípios de MS com Coordenadas
+  const municipiosMS = [
+    { nome: "Água Clara", lat: -20.4444, lng: -52.8756 }, { nome: "Alcinópolis", lat: -18.3248, lng: -53.7061 },
+    { nome: "Amambai", lat: -23.1042, lng: -55.2258 }, { nome: "Anastácio", lat: -20.4836, lng: -55.8064 },
+    { nome: "Anaurilândia", lat: -22.1861, lng: -52.7181 }, { nome: "Angélica", lat: -22.1533, lng: -53.7719 },
+    { nome: "Antônio João", lat: -22.1925, lng: -55.9481 }, { nome: "Aparecida do Taboado", lat: -20.0872, lng: -51.0939 },
+    { nome: "Aquidauana", lat: -20.4711, lng: -55.7872 }, { nome: "Aral Moreira", lat: -22.5819, lng: -55.6339 },
+    { nome: "Bandeirantes", lat: -19.9208, lng: -54.3644 }, { nome: "Bataguassu", lat: -21.7139, lng: -52.4214 },
+    { nome: "Batayporã", lat: -22.2953, lng: -53.2711 }, { nome: "Bela Vista", lat: -22.1089, lng: -56.5211 },
+    { nome: "Bodoquena", lat: -20.5389, lng: -56.7161 }, { nome: "Bonito", lat: -21.1211, lng: -56.4819 },
+    { nome: "Brasilândia", lat: -21.2561, lng: -52.0353 }, { nome: "Caarapó", lat: -22.6342, lng: -54.8219 },
+    { nome: "Camapuã", lat: -19.5314, lng: -54.0439 }, { nome: "Campo Grande", lat: -20.4697, lng: -54.6201 },
+    { nome: "Caracol", lat: -22.0131, lng: -57.0253 }, { nome: "Cassilândia", lat: -19.1122, lng: -51.7342 },
+    { nome: "Chapadão do Sul", lat: -18.7906, lng: -52.6186 }, { nome: "Corguinho", lat: -19.8242, lng: -54.8289 },
+    { nome: "Coronel Sapucaia", lat: -23.2722, lng: -55.5283 }, { nome: "Corumbá", lat: -19.0089, lng: -57.6533 },
+    { nome: "Costa Rica", lat: -18.5261, lng: -53.1308 }, { nome: "Coxim", lat: -18.5067, lng: -54.7600 },
+    { nome: "Deodápolis", lat: -22.2764, lng: -54.1622 }, { nome: "Dois Irmãos do Buriti", lat: -20.6828, lng: -55.5103 },
+    { nome: "Douradina", lat: -22.0422, lng: -54.6111 }, { nome: "Dourados", lat: -22.2211, lng: -54.8056 },
+    { nome: "Eldorado", lat: -23.7869, lng: -54.2839 }, { nome: "Fátima do Sul", lat: -22.3736, lng: -54.5125 },
+    { nome: "Figueirão", lat: -18.6789, lng: -53.6372 }, { nome: "Glória de Dourados", lat: -22.4178, lng: -54.2306 },
+    { nome: "Guia Lopes da Laguna", lat: -21.4589, lng: -56.1103 }, { nome: "Iguatemi", lat: -23.6803, lng: -54.5614 },
+    { nome: "Inocência", lat: -19.7253, lng: -51.9297 }, { nome: "Itaporã", lat: -22.0789, lng: -54.7892 },
+    { nome: "Itaquiraí", lat: -23.4753, lng: -54.1842 }, { nome: "Ivinhema", lat: -22.3056, lng: -53.8189 },
+    { nome: "Japorã", lat: -23.8869, lng: -54.4089 }, { nome: "Jaraguari", lat: -20.1408, lng: -54.3986 },
+    { nome: "Jardim", lat: -21.4803, lng: -56.1381 }, { nome: "Jateí", lat: -22.5133, lng: -54.3031 },
+    { nome: "Juti", lat: -22.8614, lng: -54.6033 }, { nome: "Ladário", lat: -19.0047, lng: -57.6019 },
+    { nome: "Laguna Carapã", lat: -22.5369, lng: -55.1583 }, { nome: "Maracaju", lat: -21.6144, lng: -55.1683 },
+    { nome: "Miranda", lat: -20.2406, lng: -56.3828 }, { nome: "Mundo Novo", lat: -23.9422, lng: -54.2783 },
+    { nome: "Naviraí", lat: -23.0642, lng: -54.1925 }, { nome: "Nioaque", lat: -21.1353, lng: -55.8306 },
+    { nome: "Nova Alvorada do Sul", lat: -21.3689, lng: -54.3828 }, { nome: "Nova Andradina", lat: -22.2397, lng: -53.3428 },
+    { nome: "Novo Horizonte do Sul", lat: -22.3831, lng: -53.8569 }, { nome: "Paraíso das Águas", lat: -19.0206, lng: -53.0119 },
+    { nome: "Paranaíba", lat: -19.6767, lng: -51.1908 }, { nome: "Paranhos", lat: -23.8928, lng: -55.4311 },
+    { nome: "Pedro Gomes", lat: -18.1008, lng: -54.5514 }, { nome: "Ponta Porã", lat: -22.5361, lng: -55.7256 },
+    { nome: "Porto Murtinho", lat: -21.6989, lng: -57.8814 }, { nome: "Ribas do Rio Pardo", lat: -20.4431, lng: -53.7589 },
+    { nome: "Rio Brilhante", lat: -21.8019, lng: -54.5458 }, { nome: "Rio Negro", lat: -19.4522, lng: -54.9858 },
+    { nome: "Rio Verde de Mato Grosso", lat: -18.9181, lng: -54.8442 }, { nome: "Rochedo", lat: -19.9531, lng: -54.8931 },
+    { nome: "Santa Rita do Pardo", lat: -21.3028, lng: -52.8333 }, { nome: "São Gabriel do Oeste", lat: -19.3908, lng: -54.5619 },
+    { nome: "Selvíria", lat: -20.3664, lng: -51.4178 }, { nome: "Sete Quedas", lat: -23.9708, lng: -55.0356 },
+    { nome: "Sidrolândia", lat: -20.9319, lng: -54.9614 }, { nome: "Sonora", lat: -17.5758, lng: -54.7564 },
+    { nome: "Tacuru", lat: -23.6322, lng: -55.0156 }, { nome: "Taquarussu", lat: -22.4878, lng: -53.3517 },
+    { nome: "Terenos", lat: -20.4422, lng: -54.8603 }, { nome: "Três Lagoas", lat: -20.7511, lng: -51.6783 },
+    { nome: "Vicentina", lat: -22.4089, lng: -54.4361 }
+  ].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  let letraFiltroOrigemModal = 'TODAS';
+  let letraFiltroDestinoModal = 'TODAS';
+  let textoCopiaModal = "";
+  let modalInicializado = false;
+
+  function abrirModalDistancia() {
+    document.getElementById('modalDistancia').style.display = 'flex';
+    if (!modalInicializado) {
+      inicializarCalculadoraModal();
+      modalInicializado = true;
+    }
+  }
+
+  function fecharModalDistancia() {
+    document.getElementById('modalDistancia').style.display = 'none';
+  }
+
+  function inicializarCalculadoraModal() {
+    const letras = Array.from(new Set(municipiosMS.map(m => m.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")[0].toUpperCase()))).sort();
+    gerarBarraAZModal('modalBarAZOrigem', letras, 'origem');
+    gerarBarraAZModal('modalBarAZDestino', letras, 'destino');
+    popularDropdownModal(document.getElementById('modalOrigem'), 'TODAS');
+    popularDropdownModal(document.getElementById('modalDestino'), 'TODAS');
+
+    // Padrão: Campo Grande -> Bonito
+    const idxCG = municipiosMS.findIndex(m => m.nome === "Campo Grande");
+    const idxBonito = municipiosMS.findIndex(m => m.nome === "Bonito");
+    if (idxCG !== -1) document.getElementById('modalOrigem').value = idxCG;
+    if (idxBonito !== -1) document.getElementById('modalDestino').value = idxBonito;
+  }
+
+  function gerarBarraAZModal(containerId, letras, tipo) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    container.appendChild(criarBotaoFiltroModal('Todas', 'TODAS', true, tipo));
+    letras.forEach(letra => container.appendChild(criarBotaoFiltroModal(letra, letra, false, tipo)));
+  }
+
+  function criarBotaoFiltroModal(texto, valor, estaAtivo, tipo) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.valor = valor;
+    btn.textContent = texto;
+    const corAtiva = tipo === 'origem' ? 'bg-emerald-500 text-slate-950 font-bold border-emerald-400' : 'bg-rose-500 text-slate-950 font-bold border-rose-400';
+    const corInativa = 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white';
+    btn.className = `px-2.5 py-1 text-xs rounded-lg border transition-all flex-shrink-0 font-medium ${estaAtivo ? corAtiva : corInativa}`;
+    btn.addEventListener('click', () => filtrarModalPorLetra(tipo, valor));
+    return btn;
+  }
+
+  function filtrarModalPorLetra(tipo, letra) {
+    const isOrigem = tipo === 'origem';
+    const select = document.getElementById(isOrigem ? 'modalOrigem' : 'modalDestino');
+    const containerBarra = document.getElementById(isOrigem ? 'modalBarAZOrigem' : 'modalBarAZDestino');
+    const label = document.getElementById(isOrigem ? 'modalLabelLetraOrigem' : 'modalLabelLetraDestino');
+
+    if (isOrigem) letraFiltroOrigemModal = letra; else letraFiltroDestinoModal = letra;
+    label.textContent = letra === 'TODAS' ? 'Todas' : `Letra ${letra}`;
+
+    containerBarra.querySelectorAll('button').forEach(b => {
+      const ativo = b.dataset.valor === letra;
+      const corAtiva = isOrigem ? 'bg-emerald-500 text-slate-950 font-bold border-emerald-400' : 'bg-rose-500 text-slate-950 font-bold border-rose-400';
+      const corInativa = 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white';
+      b.className = `px-2.5 py-1 text-xs rounded-lg border transition-all flex-shrink-0 font-medium ${ativo ? corAtiva : corInativa}`;
+    });
+
+    popularDropdownModal(select, letra);
+  }
+
+  function popularDropdownModal(selectElement, letraFiltro) {
+    const valorAtual = selectElement.value;
+    selectElement.innerHTML = '';
+    const filtrados = municipiosMS.map((m, originalIndex) => ({ ...m, originalIndex })).filter(m => {
+      if (letraFiltro === 'TODAS') return true;
+      return m.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")[0].toUpperCase() === letraFiltro;
+    });
+
+    if (filtrados.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = ""; opt.textContent = "Nenhuma cidade encontrada";
+      selectElement.appendChild(opt);
+      return;
+    }
+
+    filtrados.forEach(muni => {
+      const opt = document.createElement('option');
+      opt.value = muni.originalIndex; opt.textContent = muni.nome;
+      selectElement.appendChild(opt);
+    });
+
+    if (filtrados.some(m => m.originalIndex == valorAtual)) selectElement.value = valorAtual;
+    else selectElement.value = filtrados[0].originalIndex;
+  }
+
+  function modalInverterCidades() {
+    if (letraFiltroOrigemModal !== 'TODAS') filtrarModalPorLetra('origem', 'TODAS');
+    if (letraFiltroDestinoModal !== 'TODAS') filtrarModalPorLetra('destino', 'TODAS');
+    const selO = document.getElementById('modalOrigem');
+    const selD = document.getElementById('modalDestino');
+    const temp = selO.value;
+    selO.value = selD.value;
+    selD.value = temp;
+
+    const resCard = document.getElementById('modalCardResultado');
+    if (!resCard.classList.contains('hidden')) modalCalcularRota();
+  }
+
+  async function modalCalcularRota() {
+    const idxOrigem = document.getElementById('modalOrigem').value;
+    const idxDestino = document.getElementById('modalDestino').value;
+
+    if (!idxOrigem || !idxDestino) { alert("Selecione origem e destino."); return; }
+    if (idxOrigem === idxDestino) { alert("Origem e Destino devem ser diferentes."); return; }
+
+    const c1 = municipiosMS[idxOrigem];
+    const c2 = municipiosMS[idxDestino];
+    const btn = document.getElementById('modalBtnCalcular');
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Calculando...`;
+
+    try {
+      const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${c1.lng},${c1.lat};${c2.lng},${c2.lat}?overview=false`);
+      const data = await res.json();
+      if (data.code === 'Ok' && data.routes?.length > 0) {
+        modalExibirResultado(c1.nome, c2.nome, data.routes[0].distance / 1000, data.routes[0].duration);
+      } else { modalFallbackHaversine(c1, c2); }
+    } catch {
+      modalFallbackHaversine(c1, c2);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<i class="fa-solid fa-calculator"></i> Calcular Distância`;
+    }
+  }
+
+  function modalExibirResultado(origem, destino, km, segundos) {
+    const dist = `${km.toFixed(0)} km`;
+    const h = Math.floor(segundos / 3600);
+    const m = Math.round((segundos % 3600) / 60);
+    const tempo = `${h > 0 ? h + 'h ' : ''}${m}min`;
+
+    document.getElementById('modalResDistancia').innerText = dist;
+    document.getElementById('modalResTempo').innerText = tempo;
+    textoCopiaModal = `📍 Trajeto MS: ${origem} ➔ ${destino}\n📏 Distância: ${dist}\n⏱️ Tempo estimado: ${tempo}`;
+    document.getElementById('modalCardResultado').classList.remove('hidden');
+  }
+
+  function modalFallbackHaversine(c1, c2) {
+    const R = 6371;
+    const dLat = (c2.lat - c1.lat) * Math.PI / 180;
+    const dLng = (c2.lng - c1.lng) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(c1.lat*Math.PI/180)*Math.cos(c2.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+    const km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))) * 1.22;
+    modalExibirResultado(c1.nome, c2.nome, km, (km / 85) * 3600);
+  }
+
+  function modalCopiarResultado() {
+    if (!textoCopiaModal) return;
+    navigator.clipboard.writeText(textoCopiaModal).then(() => {
+      const btn = document.getElementById('modalBtnCopiar');
+      const original = btn.innerHTML;
+      btn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Copiado com Sucesso!`;
+      setTimeout(() => btn.innerHTML = original, 2000);
+    });
+  }
+
+  // Controle de Stepper (+ / -) do Gerador de Mensagens
+  function alterarValor(campoId, delta) {
+    const input = document.getElementById(campoId);
+    let valor = parseInt(input.value) + delta;
+    
+    if (campoId === 'efetivo') {
+      if (valor < 1) valor = 1;
+      if (valor > 15) valor = 15;
+    } else if (campoId === 'viatura') {
+      if (valor < 1) valor = 1;
+      if (valor > 5) valor = 5;
+    }
+
+    input.value = valor;
+    atualizarPreviews();
+  }
+
+  // Salvar e carregar dados via LocalStorage
+  function salvarNoMemoria() {
+    const dados = {
+      tipoEquipe: document.getElementById('tipoEquipe').value,
+      saudacao: document.getElementById('saudacao').value,
+      vocativo: document.getElementById('vocativo').value,
+      modalidade: document.getElementById('modalidade').value,
+      cidade: document.getElementById('cidade').value,
+      dtInicial: document.getElementById('dtInicial').value,
+      dtFinal: document.getElementById('dtFinal').value,
+      efetivo: document.getElementById('efetivo').value,
+      viatura: document.getElementById('viatura').value
+    };
+    localStorage.setItem('dadosOperacaoProtetor', JSON.stringify(dados));
+  }
+
+  function carregarDaMemoria() {
+    const salvo = localStorage.getItem('dadosOperacaoProtetor');
+    if (salvo) {
+      try {
+        const dados = JSON.parse(salvo);
+        if (dados.tipoEquipe) document.getElementById('tipoEquipe').value = dados.tipoEquipe;
+        if (dados.saudacao) document.getElementById('saudacao').value = dados.saudacao;
+        if (dados.vocativo) document.getElementById('vocativo').value = dados.vocativo;
+        if (dados.modalidade) document.getElementById('modalidade').value = dados.modalidade;
+        if (dados.cidade) document.getElementById('cidade').value = dados.cidade;
+        if (dados.dtInicial) document.getElementById('dtInicial').value = dados.dtInicial;
+        if (dados.dtFinal) document.getElementById('dtFinal').value = dados.dtFinal;
+        if (dados.efetivo) document.getElementById('efetivo').value = dados.efetivo;
+        if (dados.viatura) document.getElementById('viatura').value = dados.viatura;
+        return true;
+      } catch(e) {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function definirDatasPadrao() {
+    if (!carregarDaMemoria()) {
+      const hoje = new Date();
+      const dtIni = new Date(hoje.getFullYear(), 9, 9);
+      const dtFim = new Date(hoje.getFullYear(), 9, 13);
+
+      document.getElementById('dtInicial').value = formatarParaInputDate(dtIni);
+      document.getElementById('dtFinal').value = formatarParaInputDate(dtFim);
+    }
+  }
+
+  function formatarParaInputDate(dateObj) {
+    const ano = dateObj.getFullYear();
+    const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const dia = String(dateObj.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function formatarData(dataISO) {
+    if (!dataISO) return { completa: 'dd/mm/aaaa', reduzida: 'dd/mm' };
+    const partes = dataISO.split('-');
+    if (partes.length !== 3) return { completa: 'dd/mm/aaaa', reduzida: 'dd/mm' };
+
+    const ano = partes[0];
+    const mes = partes[1];
+    const dia = partes[2];
+
+    return {
+      completa: `${dia}/${mes}/${ano}`,
+      reduzida: `${dia}/${mes}`
+    };
+  }
+
+  function obterTextoMsg1() {
+    const tipoEquipe = document.getElementById('tipoEquipe').value;
+    const saudacao = document.getElementById('saudacao').value;
+    const vocativoSel = document.getElementById('vocativo').value;
+    const modalidade = document.getElementById('modalidade').value;
+    const cidade = document.getElementById('cidade').value || '[Cidade]';
+
+    const dtIniObj = formatarData(document.getElementById('dtInicial').value);
+    const dtFimObj = formatarData(document.getElementById('dtFinal').value);
+
+    let textoSaudacao = `${saudacao}!`;
+    if (vocativoSel === 'irmão') textoSaudacao = `${saudacao}, irmão!`;
+    if (vocativoSel === 'irmã') textoSaudacao = `${saudacao}, irmã!`;
+
+    let orientacaoOcorrencias = '';
+
+    if (tipoEquipe === 'TOR') {
+      orientacaoOcorrencias = `1️⃣ *Ocorrências*
+
+• Informar as ocorrências registradas durante o período da jornada.
+
+• Assim, havendo ocorrência dentro do período da operação, *especialmente as que resultarem em apreensões de drogas, de contrabando, de descaminho, de arma e/ou munição, MP, recuperação de veículos etc,* deverá ser realizado o lançamento no formulário.
+
+• Caso haja lançamento de ocorrência, informar o(s) respectivo(s) *RO(s)* ao enviar o formulário.`;
+    } else {
+      orientacaoOcorrencias = `1️⃣ *Ocorrências*
+
+• Informar *somente* as ocorrências registradas pela equipe na cidade de destino ou adjacentes (vizinhas), dentro do período da jornada.
+
+• No seu caso, considerar *${cidade}* e *cidades adjacentes (vizinhas).*
+
+• Caso haja lançamento de ocorrência, informar o(s) respectivo(s) *RO(s)* ao enviar o formulário.`;
+    }
+
+    return `================================
+
+🟦 *OPERAÇÃO PROTETOR – PREENCHIMENTO DE FORMULÁRIO*
+
+${textoSaudacao}
+
+Você esteve escalado na *Operação Protetor das ${modalidade},* na jornada de *${dtIniObj.reduzida} a ${dtFimObj.completa}.*
+
+Solicito, por gentileza, o preenchimento do formulário referente à *produtividade da equipe.*
+
+━━━━━━━━━━━━━━━━━━
+
+📌 *ORIENTAÇÕES PARA O PREENCHIMENTO*
+
+${orientacaoOcorrencias}
+
+2️⃣ *Fotografia*
+
+• O envio de *pelo menos uma foto* é obrigatório para concluir o formulário.
+
+• Preferencialmente, encaminhar foto de:
+▪️ fiscalização/policiamento em rodovia; ou
+▪️ apreensão realizada durante a jornada.
+
+• Evitar o envio de fotos tiradas em frente à Base, salvo quando se tratar de apreensão.
+
+━━━━━━━━━━━━━━━━━━
+
+⚠️ *Antes de enviar, confira se todas as informações estão corretas e completas.*
+
+🤝 Em caso de dúvida, permaneço à disposição.
+
+Agradeço pela colaboração!
+
+================================`;
+  }
+
+  function obterTextoMsg2() {
+    const modalidade = document.getElementById('modalidade').value;
+    const cidade = document.getElementById('cidade').value || '[Cidade]';
+    const efetivo = document.getElementById('efetivo').value;
+    const viatura = document.getElementById('viatura').value;
+
+    const dtIniObj = formatarData(document.getElementById('dtInicial').value);
+    const dtFimObj = formatarData(document.getElementById('dtFinal').value);
+
+    const ano = dtFimObj.completa.length >= 10 ? dtFimObj.completa.substring(6) : '2026';
+
+    return `================================
+
+📋 *Dados da jornada:*
+
+👇👇👇
+
+*INFORMAÇÕES INICIAIS - FORMULÁRIO*
+
+▪️ *Selecione a OPERAÇÃO de atuação:* ${modalidade} ${ano}
+
+▪️ *Grande Comando de origem da Equipe:* CPRv
+
+▪️ *Jornada:*
+  ↳ *Início:* ${dtIniObj.completa}
+  ↳ *Fim:* ${dtFimObj.completa}
+
+▪️ *Unidade de Origem:* BPMRv
+
+▪️ *Cidade de atuação na Operação:* ${cidade}
+
+▪️ *Efetivo empregado:* ${efetivo}
+
+▪️ *Viatura empregada:* ${viatura}
+
+⚠️ *IMPORTANTE* ⚠️
+
+Os dados informados neste formulário referem-se exclusivamente à jornada acima especificada. Para a próxima escala de serviço, aguarde o envio de um novo link contendo as informações atualizadas da respectiva jornada.
+
+================================`;
+  }
+
+  function obterTextoMsg3() {
+    return `================================
+
+📋 *Operação Protetor das Divisas e Fronteiras*
+
+Prezadas equipes, o preenchimento do formulário é obrigatório para todas as guarnições empenhadas e deve ser feito pelo Comandante da GU.
+
+⚠️ *Link Novo:* ⚠️
+
+🔗 *https://forms.gle/tZ5xiopV54eBuaD66*
+
+Como preencher:
+✅ Ao final de cada jornada
+✅ 1 ocorrência = 1 preenchimento
+✅ Produtividade sem ocorrência (abordagens, fiscalizações etc.): apenas 1 vez
+Exemplo: GU atuou de 15 a 18/05 com 3 ocorrências →
+
+Formulário 3 vezes (1 por ocorrência)
+Produtividade do período → 1 vez
+
+Contamos com a colaboração de todos! 👮
+
+================================`;
+  }
+
+  function atualizarPreviews() {
+    document.getElementById('preview1').textContent = obterTextoMsg1();
+    document.getElementById('preview2').textContent = obterTextoMsg2();
+    document.getElementById('preview3').textContent = obterTextoMsg3();
+    salvarNoMemoria();
+  }
+
+  function copiarTexto(texto, mensagemSucesso = "Mensagem copiada com sucesso!") {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(() => exibirToast(mensagemSucesso)).catch(() => fallbackCopiar(texto, mensagemSucesso));
+    } else {
+      fallbackCopiar(texto, mensagemSucesso);
+    }
+  }
+
+  function fallbackCopiar(texto, mensagemSucesso) {
+    const textArea = document.createElement("textarea");
+    textArea.value = texto;
+    textArea.style.position = "fixed";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      exibirToast(mensagemSucesso);
+    } catch (err) {
+      alert("Erro ao copiar. Selecione e copie o texto manualmente.");
+    }
+    document.body.removeChild(textArea);
+  }
+
+  function gerarECopiar(msgNum) {
+    let texto = "";
+    if (msgNum === 1) texto = obterTextoMsg1();
+    if (msgNum === 2) texto = obterTextoMsg2();
+    if (msgNum === 3) texto = obterTextoMsg3();
+
+    copiarTexto(texto, `Mensagem ${msgNum} copiada!`);
+  }
+
+  function enviarWhatsApp(msgNum) {
+    let texto = "";
+    if (msgNum === 1) texto = obterTextoMsg1();
+    if (msgNum === 2) texto = obterTextoMsg2();
+    if (msgNum === 3) texto = obterTextoMsg3();
+
+    const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(url, '_blank');
+  }
+
+  function copiarTodas() {
+    const textoCompleto = `${obterTextoMsg1()}\n\n${obterTextoMsg2()}\n\n${obterTextoMsg3()}`;
+    copiarTexto(textoCompleto, "Todas as 3 mensagens foram copiadas!");
+  }
+
+  function exibirToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.className = "toast show";
+    setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2500);
+  }
+
+  function selecionarAba(n) {
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.n == n)));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.n == n));
+  }
+
+  // Inicialização
+  definirDatasPadrao();
+  atualizarPreviews();
+</script>
+
+</body>
+</html>
